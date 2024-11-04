@@ -12,7 +12,7 @@ restore_test:
   services:
     - docker:dind
   before_script:
-    - apt-get update && apt-get install -y ansible curl
+    - apt-get update && apt-get install -y ansible curl git
     - ansible-galaxy install -r requirements.yml
   script:
     - source $ENV_FILE
