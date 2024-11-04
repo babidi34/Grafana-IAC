@@ -1,0 +1,93 @@
+local_backup_grafana_db: /var/backups/mariadb/grafana_db
+domain_name: localhost
+certbot: false
+certbot_create_if_missing: false
+certbot_create_extra_args: ""
+
+grafana_version: 10.4.9
+grafana_address: 127.0.0.1
+grafana_port: 3000
+grafana_domain: "{{ domain_name }}"
+grafana_url: "http://{{ domain_name }}"
+grafana_server:
+  protocol: http
+
+grafana_security:
+  admin_user: "{{ lookup('env', 'GRAFANA_ADMIN_USER') }}"
+  admin_password: "{{ lookup('env', 'GRAFANA_ADMIN_PASSWORD') }}"
+  admin_email: contact@linux-man.fr
+grafana_database:
+  type: mysql
+  name: "{{ mysql_databases[0].name  }}"
+  user: "{{ lookup('env', 'GRAFANA_DB_USER') }}"
+  password: "{{ lookup('env', 'GRAFANA_DB_PASSWORD') }}"
+grafana_welcome_email_on_sign_up: true
+grafana_plugins:
+  - alexanderzobnin-zabbix-app
+  - azure-monitor-app
+
+mysql_create_database: true
+mysql_remove_dump_after_import: false
+mysql_drop_database_before_import: true
+mysql_bind_address: '127.0.0.1'
+mysql_databases:
+  - name: grafana_db
+mysql_users:
+  - name: "{{ lookup('env', 'GRAFANA_DB_USER') }}"
+    host: "localhost"
+    password: "{{ lookup('env', 'GRAFANA_DB_PASSWORD') }}"
+    priv: grafana_db.*:ALL
+
+
+nginx_remove_default_vhost: true
+nginx_vhosts:
+  - listen: "80"
+    server_name: "{{ domain_name }}"
+    access_log: "/var/log/nginx/{{ domain_name }}.access.log"
+    error_log: "/var/log/nginx/{{ domain_name }}.error.log"
+    state: "present"
+    filename: "{{ domain_name }}.conf"
+    extra_parameters: |
+      location / {
+          proxy_pass http://localhost:3000;
+
+          proxy_set_header Host $http_host;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto $scheme;
+
+          # WebSocket support
+          proxy_http_version 1.1;
+          proxy_set_header Upgrade $http_upgrade;
+          proxy_set_header Connection "upgrade";
+
+      }
+
+rclone_mkdir: true
+rclone_configs:
+  - name: BackblazeLM
+    properties:
+      type: "{{ lookup('env', 'RCLONE_TYPE') }}"
+      account: "{{ lookup('env', 'RCLONE_ACCOUNT') }}"
+      key: "{{ lookup('env', 'RCLONE_KEY') }}"
+      hard_delete: true
+      token: "{{ lookup('env', 'RCLONE_TOKEN') }}"
+
+rclone_mount: true
+rclone_mounts:
+  - name: grafana
+    remote_name: BackblazeLM
+    remote_path: "/Infra-LM/grafana"
+    local_path: "{{ local_backup_grafana_db }}"
+    auto_mount: true
+    extra_args: ""
+
+mysql_database: "{{ mysql_databases[0].name  }}"
+mysql_user: "{{ lookup('env', 'GRAFANA_DB_USER') }}"
+mysql_password: "{{ lookup('env', 'GRAFANA_DB_PASSWORD') }}"
+
+db_type: mariadb
+mysql_backup_path: "{{ local_backup_grafana_db }}"
+mysql_backup_rotate: true
+cron_minute: 0
+cron_hour: 3

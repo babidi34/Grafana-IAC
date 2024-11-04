@@ -16,7 +16,8 @@
 
   roles:
     - certbot
-    - manage-ssl-certs
+    - role: manage-ssl-certs
+      when: certbot
     - mysql
     - grafana.grafana.grafana
     - nginx

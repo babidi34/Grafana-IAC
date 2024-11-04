@@ -1,0 +1,24 @@
+stages:
+  - test_restore
+
+
+variables:
+  ANSIBLE_HOST_KEY_CHECKING: False
+  INVENTORY_FILE: "inventory.ini"
+
+restore_test:
+  stage: test_restore
+  image: debian:12
+  services:
+    - docker:dind
+  before_script:
+    - apt-get update && apt-get install -y ansible curl
+    - ansible-galaxy install -r requirements.yml
+  script:
+    - source $ENV_FILE
+    - ansible-playbook -e @vars_test.yml restore.yml -i localhost
+    - curl localhosts -IL
+  rules:
+    - if: $CI_COMMIT_REF_NAME == "master"
+
+
