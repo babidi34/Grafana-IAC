@@ -1,0 +1,114 @@
+local_backup_grafana_db: /var/backups/mariadb/grafana_db
+certbot: true
+certbot_create_if_missing: true
+certbot_create_extra_args: ""
+certbot_auto_renew_user: root
+certbot_certs:
+  - email: contact@linux-man.fr
+    domains:
+      - "{{ domain_name }}"
+
+ssl_users:
+  - www-data
+  - mysql
+  - grafana
+
+grafana_version: 10.4.9
+grafana_address: 127.0.0.1
+grafana_port: 3000
+grafana_domain: "{{ domain_name }}"
+grafana_url: "https://{{ domain_name }}"
+grafana_server:
+  protocol: https
+  enforce_domain: true
+  cert_key: "{{ ssl_key_path }}"
+  cert_file: "{{ ssl_cert_path }}"
+
+grafana_security:
+  admin_user: "{{ lookup('env', 'GRAFANA_ADMIN_USER') }}"
+  admin_password: "{{ lookup('env', 'GRAFANA_ADMIN_PASSWORD') }}"
+  admin_email: contact@linux-man.fr
+  cookie_secure: true
+  strict_transport_security: true
+grafana_database:
+  type: mysql
+  name: "{{ mysql_databases[0].name  }}"
+  user: "{{ lookup('env', 'GRAFANA_DB_USER') }}"
+  password: "{{ lookup('env', 'GRAFANA_DB_PASSWORD') }}"
+grafana_welcome_email_on_sign_up: true
+grafana_plugins:
+  - alexanderzobnin-zabbix-app
+  - azure-monitor-app
+
+mysql_create_database: true
+mysql_remove_dump_after_import: false
+mysql_drop_database_before_import: true
+mysql_bind_address: '127.0.0.1'
+mysql_databases:
+  - name: grafana_db
+mysql_users:
+  - name: "{{ lookup('env', 'GRAFANA_DB_USER') }}"
+    host: "localhost"
+    password: "{{ lookup('env', 'GRAFANA_DB_PASSWORD') }}"
+    priv: grafana_db.*:ALL
+
+
+nginx_remove_default_vhost: true
+nginx_vhosts:
+  - listen: "443 ssl http2"
+    server_name: "{{ domain_name }}"
+    access_log: "/var/log/nginx/{{ domain_name }}.access.log"
+    error_log: "/var/log/nginx/{{ domain_name }}.error.log"
+    state: "present"
+    filename: "{{ domain_name }}.conf"
+    extra_parameters: |
+      location / {
+          proxy_pass https://localhost:3000;
+
+          proxy_set_header Host $http_host;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto $scheme;
+
+          # WebSocket support
+          proxy_http_version 1.1;
+          proxy_set_header Upgrade $http_upgrade;
+          proxy_set_header Connection "upgrade";
+
+      }
+      ssl_certificate           {{ ssl_cert_path }};
+      ssl_certificate_key       {{ ssl_key_path }};
+      ssl_protocols             TLSv1.2 TLSv1.3;
+      ssl_ciphers               'ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384';
+      ssl_prefer_server_ciphers on;
+      ssl_session_cache         shared:SSL:10m;
+      ssl_session_tickets       off;
+      add_header                X-Frame-Options DENY;
+      add_header                X-Content-Type-Options nosniff;
+      add_header                X-XSS-Protection "1; mode=block";
+      add_header                Referrer-Policy no-referrer-when-downgrade;
+      add_header                Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; object-src 'none';";
+      add_header                Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+rclone_mkdir: true
+rclone_configs:
+  - name: BackblazeLM
+    properties:
+      type: b2
+      account: "{{ lookup('env', 'B2_ACCOUNT') }}"
+      key: "{{ lookup('env', 'B2_KEY') }}"
+      hard_delete: true
+      token: "{{ lookup('env', 'B2_TOKEN') }}"
+
+rclone_mount: true
+rclone_mounts:
+  - name: grafana
+    remote_name: BackblazeLM
+    remote_path: "/Infra-LM/grafana"
+    local_path: "{{ local_backup_grafana_db }}"
+    auto_mount: true
+    extra_args: ""
+
+mysql_database: "{{ mysql_databases[0].name  }}"
+mysql_user: "{{ lookup('env', 'GRAFANA_DB_USER') }}"
+mysql_password: "{{ lookup('env', 'GRAFANA_DB_PASSWORD') }}"

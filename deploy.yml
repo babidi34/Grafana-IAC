@@ -1,0 +1,24 @@
+- name: Deploy Grafana
+  hosts: debian12-test
+  gather_facts: true
+  become: true
+  vars_files: vars.yml
+
+  pre_tasks:
+
+    - name: Create MySQL backup directory for grafana_db
+      file:
+        path: "{{ local_backup_grafana_db }}"
+        state: directory
+        mode: '0750'
+        owner: root
+        group: root
+        recurse: true
+
+  roles:
+    - certbot
+    - manage-ssl-certs
+    - mysql
+    - grafana.grafana.grafana
+    - nginx
+    - rclone
