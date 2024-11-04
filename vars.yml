@@ -94,11 +94,11 @@ rclone_mkdir: true
 rclone_configs:
   - name: BackblazeLM
     properties:
-      type: b2
-      account: "{{ lookup('env', 'B2_ACCOUNT') }}"
-      key: "{{ lookup('env', 'B2_KEY') }}"
+      type: "{{ lookup('env', 'RCLONE_TYPE') }}"
+      account: "{{ lookup('env', 'RCLONE_ACCOUNT') }}"
+      key: "{{ lookup('env', 'RCLONE_KEY') }}"
       hard_delete: true
-      token: "{{ lookup('env', 'B2_TOKEN') }}"
+      token: "{{ lookup('env', 'RCLONE_TOKEN') }}"
 
 rclone_mount: true
 rclone_mounts:
