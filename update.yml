@@ -1,5 +1,5 @@
 - name: Update Grafana
-  hosts: debian12-test
+  hosts: "{{ lookup('env', 'SSH_HOSTS') }}"
   gather_facts: true
   become: true
   vars_files: vars.yml
