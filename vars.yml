@@ -112,3 +112,9 @@ rclone_mounts:
 mysql_database: "{{ mysql_databases[0].name  }}"
 mysql_user: "{{ lookup('env', 'GRAFANA_DB_USER') }}"
 mysql_password: "{{ lookup('env', 'GRAFANA_DB_PASSWORD') }}"
+
+db_type: mariadb
+mysql_backup_path: "{{ local_backup_grafana_db }}"
+mysql_backup_rotate: true
+cron_minute: 0
+cron_hour: 3

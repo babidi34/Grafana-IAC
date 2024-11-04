@@ -22,3 +22,4 @@
     - grafana.grafana.grafana
     - nginx
     - rclone
+    - mysql-dump

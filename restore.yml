@@ -21,6 +21,7 @@
     - grafana.grafana.grafana
     - nginx
     - rclone
+    - mysql-dump
 
   post_tasks:
     - name: Wait for rclone mount to be available

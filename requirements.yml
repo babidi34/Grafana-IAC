@@ -18,6 +18,9 @@ roles:
   - name: rclone
     src: https://github.com/stefangweichinger/ansible-rclone.git
     scm: git
+  - name: mysql-dump
+    src: https://gitlab.com/babidi34/ansible-role-mysql-dump.git
+    scm: git
         
 collections:
   - name: ansible.posix
