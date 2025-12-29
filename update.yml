@@ -10,9 +10,31 @@
         name: "grafana={{ grafana_version }}"
         state: present
 
+    - name: Remove legacy alerting setting removed in Grafana 10.4+
+      ansible.builtin.lineinfile:
+        path: /etc/grafana/grafana.ini
+        regexp: '^\s*enabled\s*=\s*true\s*$'
+        insertafter: '^\[alerting\]'
+        state: absent
+      notify: Restart grafana
+
+    - name: Ensure unified alerting is enabled
+      ansible.builtin.ini_file:
+        path: /etc/grafana/grafana.ini
+        section: unified_alerting
+        option: enabled
+        value: "true"
+      notify: Restart grafana
+
     - name: Install/update Grafana piechart panel plugin
       community.grafana.grafana_plugin:
         name: "{{ item }}"
         version: latest
         state: present
       with_items: "{{ grafana_plugins }}"
+
+  handlers:
+    - name: Restart grafana
+      ansible.builtin.service:
+        name: grafana-server
+        state: restarted

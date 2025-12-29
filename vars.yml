@@ -13,7 +13,7 @@ ssl_users:
   - mysql
   - grafana
 
-grafana_version: 10.4.9
+grafana_version: 12.1.1
 grafana_address: 127.0.0.1
 grafana_port: 3000
 grafana_domain: "{{ domain_name }}"
